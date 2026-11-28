@@ -51,3 +51,11 @@ class AnomalyDetectionService:
                 self._state_manager.save_state(self._detector.dump_state())
                 logger.info(f"[{device_id}] Memoria resettata ({removed} chiavi rimosse).")
             return removed
+
+    def get_device_status(self, device_id: str) -> dict:
+        with self._lock:
+            return self._detector.get_device_status(device_id)
+
+    def get_all_devices_status(self) -> dict[str, dict]:
+        with self._lock:
+            return self._detector.get_all_devices_status()

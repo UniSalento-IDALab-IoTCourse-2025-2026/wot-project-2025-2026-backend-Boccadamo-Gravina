@@ -51,3 +51,44 @@ class OnlineAnomalyDetector:
             "is_anomaly": is_anomaly,
             "status": "learning" if st.count <= self.warmup_samples else ("ANOMALY" if is_anomaly else "NORMAL"),
         }
+
+    def get_device_status(self, device_id: str) -> dict:
+        prefix = f"{device_id}:"
+        metrics: dict[str, dict] = {}
+
+        for key, st in self.stats.items():
+            if not key.startswith(prefix):
+                continue
+            pollutant = key[len(prefix):]
+            count = int(getattr(st, "count", 0))
+            metrics[pollutant] = {
+                "samples_seen": count,
+                "warmup_target": self.warmup_samples,
+                "is_warmup": count < self.warmup_samples,
+                "mean": round(float(st.mean), 2) if getattr(st, "mean", None) is not None else None,
+                "std_dev": round(float(st.std_dev), 2) if getattr(st, "std_dev", None) is not None else None,
+            }
+
+        if not metrics:
+            return {
+                "device_id": device_id,
+                "phase": "WARMUP",
+                "samples_seen": 0,
+                "warmup_target": self.warmup_samples,
+                "metrics": {},
+            }
+
+        min_samples = min(m["samples_seen"] for m in metrics.values())
+        phase = "WARMUP" if min_samples < self.warmup_samples else "ACTIVE"
+
+        return {
+            "device_id": device_id,
+            "phase": phase,
+            "samples_seen": min_samples,
+            "warmup_target": self.warmup_samples,
+            "metrics": metrics,
+        }
+
+    def get_all_devices_status(self) -> dict[str, dict]:
+        device_ids = sorted({key.split(":", 1)[0] for key in self.stats if ":" in key})
+        return {dev_id: self.get_device_status(dev_id) for dev_id in device_ids}

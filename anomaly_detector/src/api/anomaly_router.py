@@ -27,3 +27,13 @@ def reset_device_memory(
         "device_id": device_id,
         "removed_keys": removed,
     }
+
+@router.get("/status")
+def get_all_anomalies_status(
+    admin: CurrentUser = Depends(require_admin),
+    service: AnomalyDetectionService = Depends(get_anomaly_service),
+):
+    return {
+        "warmup_samples": service._detector.warmup_samples,
+        "devices": service.get_all_devices_status(),
+    }
