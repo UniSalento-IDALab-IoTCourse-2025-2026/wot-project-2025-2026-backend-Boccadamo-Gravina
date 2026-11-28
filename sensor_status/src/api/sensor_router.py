@@ -53,7 +53,13 @@ def upsert_sensor_location(
     service: SensorService = Depends(get_sensor_service),
 ):
     try:
-        return service.update_location(device_id=device_id, lat=body.lat, lon=body.lon)
+        clean_label = body.label.strip() if body.label else None
+        return service.update_location(
+            device_id=device_id,
+            lat=body.lat,
+            lon=body.lon,
+            label=clean_label,
+        )
     except RuntimeError as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,

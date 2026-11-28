@@ -34,12 +34,13 @@ class SensorService:
         raw_status = str(data.get("status", "offline")).lower()
         normalized_state: SensorState = "up" if raw_status == "online" else "down"
 
-        now_iso = datetime.now(timezone.utc).isoformat()
+        now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         sensor_timestamp = data.get("timestamp", now_iso)
 
-        # Recupera eventuale stato precedente per non perdere batteria/firmware su LWT
+        # Recupera eventuale stato precedente per non perdere batteria/firmware/coordinate/label su LWT
         with self._lock:
             previous = self._repo.find_by_id(device_id)
+            preserved_label = previous.label if previous else None
 
             if normalized_state == "up":
                 sensor = SensorStatus(
@@ -47,10 +48,11 @@ class SensorService:
                     status="up",
                     last_seen=sensor_timestamp,
                     updated_at=now_iso,
+                    label=preserved_label,
                     battery_level=data.get("battery_level"),
                     firmware_version=data.get("firmware_version"),
                     sensors_health=data.get("sensors_health"),
-                    offline_reason=None,    # Azzera eventuali motivi di disconnessione precedenti
+                    offline_reason=None,
                     lat=previous.lat if previous else None,
                     lon=previous.lon if previous else None,
                     location_updated_at=previous.location_updated_at if previous else None,
@@ -61,6 +63,7 @@ class SensorService:
                     status="down",
                     last_seen=sensor_timestamp,
                     updated_at=now_iso,
+                    label=preserved_label,
                     battery_level=previous.battery_level if previous else None,
                     firmware_version=previous.firmware_version if previous else None,
                     sensors_health=previous.sensors_health if previous else None,
@@ -73,15 +76,23 @@ class SensorService:
             self._repo.save(sensor)
             return sensor
 
-    def update_location(self, device_id: str, lat: float, lon: float) -> SensorLocationResponseDTO:
-        now_iso = datetime.now(timezone.utc).isoformat()
+    def update_location(
+        self,
+        device_id: str,
+        lat: float,
+        lon: float,
+        label: str | None = None,
+    ) -> SensorLocationResponseDTO:
+        now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
         with self._lock:
             existing = self._repo.find_by_id(device_id)
+            next_label = label if label is not None else (existing.label if existing else None)
 
             if existing:
                 existing.lat = lat
                 existing.lon = lon
+                existing.label = next_label
                 existing.location_updated_at = now_iso
                 existing.updated_at = now_iso
                 sensor = existing
@@ -91,6 +102,7 @@ class SensorService:
                     status="down",
                     last_seen=now_iso,
                     updated_at=now_iso,
+                    label=next_label,
                     offline_reason="unprovisioned",
                     lat=lat,
                     lon=lon,
@@ -107,6 +119,7 @@ class SensorService:
             device_id=device_id,
             lat=lat,
             lon=lon,
+            label=next_label,
             location_updated_at=now_iso,
             mqtt_topic=topic,
         )
@@ -140,6 +153,7 @@ class SensorService:
             status=sensor.status,
             last_seen=sensor.last_seen,
             updated_at=sensor.updated_at,
+            label=sensor.label,
             battery_level=sensor.battery_level,
             firmware_version=sensor.firmware_version,
             sensors_health=sensor.sensors_health,

@@ -17,3 +17,4 @@ class SensorStatus:
     lat: float | None = None
     lon: float | None = None
     location_updated_at: str | None = None
+    label: str | None = None
