@@ -7,14 +7,17 @@ import re
 
 logger = logging.getLogger(__name__)
 
-
+# Funzione che verifica se il topic reale ascoltato dal listener
+# rispetta il pattern desiderato.
 def match_mqtt_topic(pattern: str, topic: str) -> dict[str, str] | None:
-    """
-    Verifica se `topic` rispetta `pattern` (con wildcard `+`)
-    e restituisce i segmenti catturati, oppure None se non matcha.
-    """
+
+    # Array ottenuto splittando per "/"" il topic arrivato
     parts = pattern.split("/")
+
     regex_parts = []
+
+    # Costruisce la regex richiesta dal topic che sta nel .env
+    # controllando dal file config.py
     for i, part in enumerate(parts):
         if part == "+":
             regex_parts.append(f"(?P<w_{i}>[^/]+)")
@@ -22,7 +25,11 @@ def match_mqtt_topic(pattern: str, topic: str) -> dict[str, str] | None:
             regex_parts.append(re.escape(part))
 
     regex = "^" + "/".join(regex_parts) + "$"
+
+    # Applica la regex al topic reale sul quale è stato ricevuto il messaggio
     match = re.match(regex, topic)
+
+    # Se il match ha successo, restituisce un dict con i gruppi catturati 
     return match.groupdict() if match else None
 
 class MqttDataListener:
