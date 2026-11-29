@@ -106,31 +106,47 @@ class DataRepository:
                     lon,
                 ))
 
-    # Recupera le misurazioni più recenti dal database
-    # Di default restituisce le ultime limit (di default =100) misurazioni,
-    # ma possiamo cambiare il limite passando un diverso limit come argomento
-    def get_latest_measurements(self, limit: int = 100) -> list[dict]:
+    def get_latest_measurements(self, page: int = 1, size: int = 20) -> list[dict]:
+        offset = (page - 1) * size
         with _get_connection() as conn:
             with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
-
-                # Restituisce le ultime limit misurazioni ordinate per tempo decrescente,
-                # quindi le più recenti prima, e le mette in una lista di dizionari
                 cur.execute("""
                     SELECT * FROM measurements
                     ORDER BY time DESC
-                    LIMIT %s
-                """, (limit,))
+                    LIMIT %s OFFSET %s
+                """, (size, offset))
                 return [dict(row) for row in cur.fetchall()]
 
-    # Stessa funzione della precedente funzione, ma filtra le misurazioni per device_id,
-    # quindi restituisce solo le misurazioni di un sensore specifico
-    def get_measurements_by_device(self, device_id: str, limit: int = 100) -> list[dict]:
+    def get_measurements_by_device(self, device_id: str, page: int = 1, size: int = 20) -> list[dict]:
+        offset = (page - 1) * size
         with _get_connection() as conn:
             with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
                 cur.execute("""
                     SELECT * FROM measurements
                     WHERE device_id = %s
                     ORDER BY time DESC
-                    LIMIT %s
-                """, (device_id, limit))
+                    LIMIT %s OFFSET %s
+                """, (device_id, size, offset))
+                return [dict(row) for row in cur.fetchall()]
+
+    def get_latest_measurement_by_device(self, device_id: str) -> dict | None:
+        with _get_connection() as conn:
+            with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+                cur.execute("""
+                    SELECT * FROM measurements
+                    WHERE device_id = %s
+                    ORDER BY time DESC
+                    LIMIT 1
+                """, (device_id,))
+                row = cur.fetchone()
+                return dict(row) if row else None
+
+    def get_latest_measurement_all_devices(self) -> list[dict]:
+        with _get_connection() as conn:
+            with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+                cur.execute("""
+                    SELECT DISTINCT ON (device_id) *
+                    FROM measurements
+                    ORDER BY device_id, time DESC
+                """)
                 return [dict(row) for row in cur.fetchall()]
