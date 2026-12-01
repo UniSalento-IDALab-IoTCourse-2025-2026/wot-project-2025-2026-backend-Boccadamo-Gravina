@@ -2,6 +2,7 @@ import logging
 import threading
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from api.data_router import router as data_router
 from mqtt.client import MqttClientManager
 from mqtt.listener import MqttDataListener
@@ -50,8 +51,20 @@ async def lifespan(app: FastAPI):
     connect_thread.join(timeout=5)
     mqtt_manager.stop()
 
-# Crea l'app FastAPI e registra il router
+# Crea l'app FastAPI, gestisce CORS e registra il router
 app = FastAPI(title="Data Service", lifespan=lifespan)
+
+raw_origins ="http://localhost:3000"
+allowed_origins = [origin.strip() for origin in raw_origins.split(",") if origin.strip()]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 app.include_router(data_router)
 
 # Include l'endpoint /health
