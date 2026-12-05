@@ -17,6 +17,7 @@ Uso:
   python training.py --data-dir output_preprocessing --out results_gam_filtered.csv --plot-dir plots_gam
 """
 import argparse
+import joblib
 from pathlib import Path
 
 import matplotlib
@@ -207,6 +208,13 @@ def main(a) -> None:
     res.to_csv(a.out, index=False)
     plot_curves(plot_data, "orig", a.plot_dir / "filtered_curves_original_scale.png", variants)
     plot_curves(plot_data, "log", a.plot_dir / "filtered_curves_log_scale.png", variants)
+
+    models_dir = Path("models")
+    models_dir.mkdir(exist_ok=True)
+    for p, _ in POLLUTANTS:
+        _, models = plot_data[p]
+        joblib.dump(models["monotone"], models_dir / f"{p}.pkl")
+        print(f"Modello salvato: {(models_dir / f'{p}.pkl').resolve()}")
 
     print(f"Risultati salvati in: {a.out.resolve()}")
     print(f"Grafici salvati in:   {a.plot_dir.resolve()}\n")
