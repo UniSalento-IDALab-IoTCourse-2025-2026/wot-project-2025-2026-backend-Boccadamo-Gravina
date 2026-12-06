@@ -1,6 +1,10 @@
+import hashlib
+import datetime
 import logging
+import psycopg2
 from domain.measurement import Measurement
 from domain.sensor_location import SensorLocation
+from domain.questionnaire import QuestionnaireSubmission, QUESTIONS, QUESTION_IDS
 from storage.repository import DataRepository
 
 logger = logging.getLogger(__name__)
@@ -45,3 +49,44 @@ class DataService:
 
         self._repository.upsert_location(location)
         logger.info(f"[{device_id}] Posizione aggiornata (lat={lat}, lon={lon})")
+
+    def _make_user_hash(self, user_id: str) -> str:
+        today = datetime.date.today().isoformat()
+        raw = f"{user_id}:{today}"
+        return hashlib.sha256(raw.encode()).hexdigest()
+
+    # Controlla se l'utente ha già inviato il questionario oggi, e restituisce le domande del questionario
+    # Si può usare nel frontend per bloccare il form prima ancora di tentare l'invio
+    def get_questionnaire(self, user_id: str) -> dict:
+        user_hash = self._make_user_hash(user_id)
+        already_submitted = self._repository.has_submitted_today(user_hash)
+        return {
+            "already_submitted": already_submitted,
+            "questions": QUESTIONS,
+        }
+
+    # Fa alcuna verifiche prima di mandare i dati altrimenti raisea errore
+    def submit_questionnaire(self, user_id: str, answers: dict[str, int]) -> None:
+        unknown = set(answers.keys()) - QUESTION_IDS
+        if unknown:
+            raise ValueError(f"Domande non valide: {unknown}")
+
+        missing = QUESTION_IDS - set(answers.keys())
+        if missing:
+            raise ValueError(f"Domande mancanti: {missing}")
+
+        for qid, score in answers.items():
+            if not (1 <= score <= 5):
+                raise ValueError(f"Punteggio non valido per '{qid}': {score}. Deve essere tra 1 e 5.")
+
+        user_hash = self._make_user_hash(user_id)
+
+        if self._repository.has_submitted_today(user_hash):
+            raise PermissionError("Hai già compilato il questionario oggi.")
+
+        submission = QuestionnaireSubmission(user_hash=user_hash, answers=answers)
+        self._repository.save_questionnaire(submission)
+        logger.info(f"Questionario salvato (user_hash={user_hash[:8]}…)")
+
+    def get_questionnaire_stats(self) -> dict:
+        return self._repository.get_today_questionnaire_stats()
