@@ -1,9 +1,11 @@
+import datetime
 import logging
 import psycopg2
 import psycopg2.extras
 import config   # File config.py creato per le env vars
 from domain.measurement import Measurement
 from domain.sensor_location import SensorLocation
+from domain.questionnaire import QuestionnaireSubmission
 
 logger = logging.getLogger(__name__)
 
@@ -52,6 +54,35 @@ class DataRepository:
                 cur.execute("""
                     SELECT create_hypertable(
                         'measurements', 'time',
+                        if_not_exists => TRUE
+                    )
+                """)
+
+                # Questa non serve renderla hypertable, perché tanto ci serve solo per
+                # controllare se l'utente ha già inviato il questionario oggi, quindi solo per il confronto dell'hash
+                cur.execute("""
+                    CREATE TABLE IF NOT EXISTS questionnaire_submissions (
+                        time        TIMESTAMPTZ NOT NULL,
+                        day         DATE        NOT NULL,
+                        user_hash   TEXT        NOT NULL,
+                        UNIQUE (day, user_hash)
+                    )
+                """)
+                cur.execute("""
+                    CREATE TABLE IF NOT EXISTS questionnaire_answers (
+                        time        TIMESTAMPTZ NOT NULL,
+                        day         DATE        NOT NULL,
+                        user_hash   TEXT        NOT NULL,
+                        question_id TEXT        NOT NULL,
+                        score       SMALLINT    NOT NULL CHECK (score BETWEEN 1 AND 5)
+                    )
+                """)
+
+                # Rendiamo hypertable la tabella delle risposte,
+                # perché le queries statistiche che facciamo sono per giorno, quindi le partizioni di TimescaleDB ci aiutano
+                cur.execute("""
+                    SELECT create_hypertable(
+                        'questionnaire_answers', 'time',
                         if_not_exists => TRUE
                     )
                 """)
@@ -150,3 +181,64 @@ class DataRepository:
                     ORDER BY device_id, time DESC
                 """)
                 return [dict(row) for row in cur.fetchall()]
+
+    def has_submitted_today(self, user_hash: str) -> bool:
+        with _get_connection() as conn:
+            with conn.cursor() as cur:
+
+                # Con SELECT 1 ci interessa solo sapere se esiste almeno una riga che soddisfa la condizione, non ci interessa il contenuto della riga stessa
+                # Restituisce True se esiste almeno una riga con day = CURRENT_DATE e user_hash = user_hash, altrimenti False
+                cur.execute("""
+                    SELECT 1 FROM questionnaire_submissions
+                    WHERE day = CURRENT_DATE AND user_hash = %s
+                """, (user_hash,))
+                return cur.fetchone() is not None
+
+    def save_questionnaire(self, submission: QuestionnaireSubmission) -> None:
+        with _get_connection() as conn:
+            with conn.cursor() as cur:
+
+                # Inserisce una riga nella tabella questionnaire_submissions con l'hash dell'utente e la data corrente
+                # Se l'utente ha già inviato il questionario oggi, la UNIQUE constraint genererà un'eccezione
+                cur.execute("""
+                    INSERT INTO questionnaire_submissions (time, day, user_hash)
+                    VALUES (NOW(), CURRENT_DATE, %s)
+                """, (submission.user_hash,))
+
+                # execute_batch è una funzione di psycopg2 che permette di eseguire inserire più righe in un colpo solo in modo efficiente
+                psycopg2.extras.execute_batch(cur, """
+                    INSERT INTO questionnaire_answers (time, day, user_hash, question_id, score)
+                    VALUES (NOW(), CURRENT_DATE, %s, %s, %s)
+                """, [
+                    (submission.user_hash, qid, score)
+                    for qid, score in submission.answers.items()
+                ])
+
+    def get_today_questionnaire_stats(self) -> dict:
+        with _get_connection() as conn:
+            with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+
+                # Raggruppando le righe per question_id, calcoliamo average punteggi e count per ogni gruppo di domanda
+                cur.execute("""
+                    SELECT question_id,
+                           ROUND(AVG(score)::numeric, 2) AS avg_score,
+                           COUNT(*) AS response_count
+                    FROM questionnaire_answers
+                    WHERE day = CURRENT_DATE
+                    GROUP BY question_id
+                """)
+                rows = [dict(row) for row in cur.fetchall()]
+
+                # Contiamo il numero totale di utenti distinti che hanno compilato il questionario oggi
+                cur.execute("""
+                    SELECT COUNT(*) AS total_submissions
+                    FROM questionnaire_submissions
+                    WHERE day = CURRENT_DATE
+                """)
+                total = cur.fetchone()["total_submissions"]
+
+                return {
+                    "date": str(datetime.date.today()),
+                    "total_submissions": total,
+                    "questions": rows,
+                }
