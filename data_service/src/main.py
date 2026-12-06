@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from api.data_router import router as data_router
+from api.questionnaire_router import router as questionnaire_router
 from mqtt.client import MqttClientManager
 from mqtt.listener import MqttDataListener
 from storage.repository import DataRepository
@@ -27,6 +28,7 @@ async def lifespan(app: FastAPI):
     service = DataService(repository=repository)
 
     app.state.repository = repository
+    app.state.service = service
 
     mqtt_manager = MqttClientManager()
     MqttDataListener(client=mqtt_manager.client, service=service)
@@ -66,6 +68,7 @@ app.add_middleware(
 )
 
 app.include_router(data_router)
+app.include_router(questionnaire_router)
 
 # Include l'endpoint /health
 @app.get("/health", tags=["System"])
