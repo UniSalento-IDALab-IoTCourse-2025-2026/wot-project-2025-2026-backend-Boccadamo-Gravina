@@ -1,0 +1,18 @@
+services:
+
+  ml-inference-service:
+    build: .
+    container_name: ml-inference-service
+    ports:
+      - "${ML_INFERENCE_PORT:-8005}:8000"
+    environment:
+      - OIDC_JWKS_URL=${OIDC_JWKS_URL}
+      - OIDC_ISSUER=${OIDC_ISSUER}
+      - MODELS_DIR=${MODELS_DIR}
+      - CORS_ORIGINS=${CORS_ORIGINS}
+    networks:
+      - iot-network
+
+networks:
+  iot-network:
+    external: true
