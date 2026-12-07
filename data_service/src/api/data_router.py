@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from security.auth import CurrentUser, require_citizen
+from security.auth import CurrentUser, require_citizen, require_admin
 from storage.repository import DataRepository
 
 router = APIRouter(prefix="/data", tags=["Data"])
@@ -27,7 +27,7 @@ def get_repository(request: Request) -> DataRepository:
 def get_latest_measurements(
     page: int = Query(default=1, ge=1),
     size: int = Query(default=20, ge=1, le=100),
-    user: CurrentUser = Depends(require_citizen),
+    user: CurrentUser = Depends(require_admin),           # probabilmente questo dovrebbe essere admin
     repository: DataRepository = Depends(get_repository),
 ):
     return repository.get_latest_measurements(page=page, size=size)
@@ -35,7 +35,6 @@ def get_latest_measurements(
 
 @router.get("/measurements/latest")
 def get_latest_measurement_all_devices(
-    user: CurrentUser = Depends(require_citizen),
     repository: DataRepository = Depends(get_repository),
 ):
     return repository.get_latest_measurement_all_devices()
@@ -44,7 +43,6 @@ def get_latest_measurement_all_devices(
 @router.get("/measurements/{device_id}/latest")
 def get_latest_measurement_by_device(
     device_id: str,
-    user: CurrentUser = Depends(require_citizen),
     repository: DataRepository = Depends(get_repository),
 ):
     result = repository.get_latest_measurement_by_device(device_id=device_id)
@@ -61,7 +59,7 @@ def get_measurements_by_device(
     device_id: str,
     page: int = Query(default=1, ge=1),
     size: int = Query(default=20, ge=1, le=100),
-    user: CurrentUser = Depends(require_citizen),
+    user: CurrentUser = Depends(require_admin),           # probabilmente questo dovrebbe essere admin
     repository: DataRepository = Depends(get_repository),
 ):
     results = repository.get_measurements_by_device(device_id=device_id, page=page, size=size)
