@@ -2,11 +2,11 @@ from dataclasses import dataclass
 
 
 QUESTIONS = [
-    {"id": "cough",      "text": "Hai avuto tosse nelle ultime 24 ore?"},
-    {"id": "breathless", "text": "Hai sentito il respiro affannoso?"},
-    {"id": "throat",     "text": "Hai avuto irritazione alla gola?"},
-    {"id": "eyes",       "text": "Hai avuto bruciore agli occhi?"},
-    {"id": "fatigue",    "text": "Hai avvertito stanchezza insolita?"},
+    {"id": "dry_cough", "text": "Hai avuto tosse secca nelle ultime 24 ore?"},
+    {"id": "wet_cough", "text": "Hai avuto tosse grassa nelle ultime 24 ore?"},
+    {"id": "wheezing",  "text": "Hai avvertito wheezing nelle ultime 24 ore? (fischio o sibili durante la respirazione)"},
+    {"id": "fatigue",   "text": "Hai avvertito affaticamento nelle ultime 24 ore?"},
+    {"id": "dyspnea",   "text": "Hai avuto dispnea nelle ultime 24 ore? (difficoltà o fatica nel respirare)"},
 ]
 
 QUESTION_IDS = {q["id"] for q in QUESTIONS}
