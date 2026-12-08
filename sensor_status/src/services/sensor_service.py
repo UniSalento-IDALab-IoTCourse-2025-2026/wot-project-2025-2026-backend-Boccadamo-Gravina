@@ -11,6 +11,7 @@ from dto.sensor_dto import (
     SensorsOverviewDTO,
     StatusSummaryDTO,
     SensorLocationResponseDTO,
+    SensorLabelsResponseDTO,
 )
 
 logger = logging.getLogger(__name__)
@@ -123,6 +124,17 @@ class SensorService:
             location_updated_at=now_iso,
             mqtt_topic=topic,
         )
+
+    def get_labels(self) -> SensorLabelsResponseDTO:
+        with self._lock:
+            sensors = self._repo.find_all()
+
+        labels: dict[str, str] = {}
+        for s in sensors:
+            if s.label and s.label.strip():
+                labels[s.device_id] = s.label.strip()
+
+        return SensorLabelsResponseDTO(labels=labels)
 
     def get_overview(self) -> SensorsOverviewDTO:
         with self._lock:

@@ -43,3 +43,7 @@ class StatusSummaryDTO(BaseModel):
 class SensorsOverviewDTO(BaseModel):
     summary: StatusSummaryDTO
     sensors: list[SensorStatusDTO]
+
+
+class SensorLabelsResponseDTO(BaseModel):
+    labels: dict[str, str]
