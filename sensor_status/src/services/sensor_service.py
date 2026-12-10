@@ -88,12 +88,11 @@ class SensorService:
 
         with self._lock:
             existing = self._repo.find_by_id(device_id)
-            next_label = label if label is not None else (existing.label if existing else None)
 
             if existing:
                 existing.lat = lat
                 existing.lon = lon
-                existing.label = next_label
+                existing.label = label
                 existing.location_updated_at = now_iso
                 existing.updated_at = now_iso
                 sensor = existing
@@ -103,7 +102,7 @@ class SensorService:
                     status="down",
                     last_seen=now_iso,
                     updated_at=now_iso,
-                    label=next_label,
+                    label=label,
                     offline_reason="unprovisioned",
                     lat=lat,
                     lon=lon,
@@ -120,7 +119,7 @@ class SensorService:
             device_id=device_id,
             lat=lat,
             lon=lon,
-            label=next_label,
+            label=label,
             location_updated_at=now_iso,
             mqtt_topic=topic,
         )

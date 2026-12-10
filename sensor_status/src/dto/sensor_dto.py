@@ -1,20 +1,45 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, model_validator
 from domain.sensor import SensorState
 
 class SensorLocationUpdateDTO(BaseModel):
-    lat: float = Field(..., ge=-90.0, le=90.0, description="Latitudine WGS84")
-    lon: float = Field(..., ge=-180.0, le=180.0, description="Longitudine WGS84")
+    lat: float | None = Field(
+        default=None,
+        ge=-90.0,
+        le=90.0,
+        description="Latitudine WGS84 (None per rimuovere le coordinate)",
+    )
+    lon: float | None = Field(
+        default=None,
+        ge=-180.0,
+        le=180.0,
+        description="Longitudine WGS84 (None per rimuovere le coordinate)",
+    )
     label: str | None = Field(
         default=None,
-        min_length=1,
         max_length=120,
-        description="Nome descrittivo della postazione",
+        description="Nome descrittivo della postazione (None o vuoto per rimuovere)",
     )
+
+    @field_validator("label", mode="before")
+    @classmethod
+    def normalize_label(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        trimmed = v.strip()
+        return trimmed if trimmed else None
+
+    @model_validator(mode="after")
+    def validate_coordinates_pair(self) -> "SensorLocationUpdateDTO":
+        if (self.lat is None) != (self.lon is None):
+            raise ValueError(
+                "Latitudine e longitudine devono essere entrambe impostate oppure entrambe None."
+            )
+        return self
 
 class SensorLocationResponseDTO(BaseModel):
     device_id: str
-    lat: float
-    lon: float
+    lat: float | None = None
+    lon: float | None = None
     label: str | None = None
     location_updated_at: str
     mqtt_topic: str
