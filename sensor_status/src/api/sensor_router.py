@@ -7,6 +7,7 @@ from dto.sensor_dto import (
     SensorsOverviewDTO,
     SensorLocationUpdateDTO,
     SensorLocationResponseDTO,
+    SensorLabelsResponseDTO,
 )
 
 router = APIRouter(prefix="/sensors", tags=["Sensors Status"])
@@ -20,6 +21,13 @@ def get_sensor_service(request: Request) -> SensorService:
             detail="Servizio sensori non inizializzato",
         )
     return service
+
+
+@router.get("/labels", response_model=SensorLabelsResponseDTO)
+def get_sensor_labels(
+    service: SensorService = Depends(get_sensor_service),
+):
+    return service.get_labels()
 
 
 @router.get("/status", response_model=SensorsOverviewDTO)
