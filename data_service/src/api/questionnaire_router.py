@@ -1,6 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+import datetime
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel
-from security.auth import CurrentUser, require_citizen
+from security.auth import CurrentUser, require_admin, require_citizen
 from services.data_service import DataService
 
 router = APIRouter(prefix="/health-questionnaire", tags=["Questionnaire"])
@@ -43,9 +44,17 @@ def submit_questionnaire(
     return {"detail": "Questionario salvato correttamente"}
 
 
-@router.get("/today")
-def get_today_stats(
-    _user: CurrentUser = Depends(require_citizen),
+@router.get("/stats")
+def get_questionnaire_stats(
+    date_from: datetime.date = Query(default=None),
+    date_to: datetime.date = Query(default=None),
+    _user: CurrentUser = Depends(require_admin),
     service: DataService = Depends(get_service),
 ):
-    return service.get_questionnaire_stats()
+    today = datetime.date.today()
+    resolved_from = date_from or today
+    resolved_to = date_to or today
+    try:
+        return service.get_questionnaire_stats(date_from=resolved_from, date_to=resolved_to)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc))

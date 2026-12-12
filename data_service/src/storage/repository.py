@@ -214,31 +214,52 @@ class DataRepository:
                     for qid, score in submission.answers.items()
                 ])
 
-    def get_today_questionnaire_stats(self) -> dict:
+    def get_questionnaire_stats(self, date_from: datetime.date, date_to: datetime.date) -> dict:
         with _get_connection() as conn:
             with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
 
-                # Raggruppando le righe per question_id, calcoliamo average punteggi e count per ogni gruppo di domanda
+                # Per ogni domanda: media, conteggio risposte e distribuzione punteggi 1-5
                 cur.execute("""
-                    SELECT question_id,
-                           ROUND(AVG(score)::numeric, 2) AS avg_score,
-                           COUNT(*) AS response_count
+                    SELECT
+                        question_id,
+                        ROUND(AVG(score)::numeric, 2)                             AS avg_score,
+                        COUNT(*)                                                   AS response_count,
+                        COUNT(*) FILTER (WHERE score = 1)                          AS score_1,
+                        COUNT(*) FILTER (WHERE score = 2)                          AS score_2,
+                        COUNT(*) FILTER (WHERE score = 3)                          AS score_3,
+                        COUNT(*) FILTER (WHERE score = 4)                          AS score_4,
+                        COUNT(*) FILTER (WHERE score = 5)                          AS score_5
                     FROM questionnaire_answers
-                    WHERE day = CURRENT_DATE
+                    WHERE day BETWEEN %s AND %s
                     GROUP BY question_id
-                """)
-                rows = [dict(row) for row in cur.fetchall()]
+                """, (date_from, date_to))
+                question_rows = [dict(row) for row in cur.fetchall()]
 
-                # Contiamo il numero totale di utenti distinti che hanno compilato il questionario oggi
+                # Totale compilazioni nel periodo
                 cur.execute("""
                     SELECT COUNT(*) AS total_submissions
                     FROM questionnaire_submissions
-                    WHERE day = CURRENT_DATE
-                """)
+                    WHERE day BETWEEN %s AND %s
+                """, (date_from, date_to))
                 total = cur.fetchone()["total_submissions"]
 
+                # Symptom burden: media globale su tutte le domande e tutti i giorni del periodo
+                cur.execute("""
+                    SELECT ROUND(AVG(score)::numeric, 2) AS symptom_burden
+                    FROM questionnaire_answers
+                    WHERE day BETWEEN %s AND %s
+                """, (date_from, date_to))
+                burden_row = cur.fetchone()
+                symptom_burden = float(burden_row["symptom_burden"]) if burden_row["symptom_burden"] is not None else None
+
+                # Domanda più sintomatica: quella con avg_score più alto nel periodo
+                top = max(question_rows, key=lambda r: r["avg_score"]) if question_rows else None
+
                 return {
-                    "date": str(datetime.date.today()),
+                    "date_from": str(date_from),
+                    "date_to": str(date_to),
                     "total_submissions": total,
-                    "questions": rows,
+                    "symptom_burden": symptom_burden,
+                    "most_symptomatic_question": top["question_id"] if top else None,
+                    "questions": question_rows,
                 }

@@ -88,5 +88,7 @@ class DataService:
         self._repository.save_questionnaire(submission)
         logger.info(f"Questionario salvato (user_hash={user_hash[:8]}…)")
 
-    def get_questionnaire_stats(self) -> dict:
-        return self._repository.get_today_questionnaire_stats()
+    def get_questionnaire_stats(self, date_from: datetime.date, date_to: datetime.date) -> dict:
+        if date_from > date_to:
+            raise ValueError("date_from non può essere successiva a date_to.")
+        return self._repository.get_questionnaire_stats(date_from=date_from, date_to=date_to)
