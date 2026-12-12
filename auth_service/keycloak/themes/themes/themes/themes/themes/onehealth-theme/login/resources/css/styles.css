@@ -1,0 +1,398 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap');
+
+:root {
+    /* Colori principali (Verde Salvia / Bosco elegante) */
+    --primary: #2d6a4f;
+    --secondary: #1b4332;
+    --danger: #c94a4a;
+    --danger-soft: #eb6c67;
+    --warning: #d99b26;
+    --warning-soft: #d9b26a;
+
+    /* Accenti (Verde Smeraldo morbido per gradienti e focus) */
+    --accent: #40916c;
+    --accent-strong: #2d6a4f;
+    --accent-soft: #e9f5ef;
+
+    /* Testi (Verde bosco scuro) */
+    --ink: #18261f;
+    --ink-2: #495c52;
+    --ink-3: #7e9187;
+
+    /* Bordi e separatori (Sabbia / Salvia chiarissimo) */
+    --line: #e2e4dc;
+    --line-2: #eceee7;
+
+    /* Superfici e Sfondi (Panna sporco / Lino caldo) */
+    --surface: #fdfcf9;
+    --bg-page: #f5f3ec;
+    --bg-soft: #f9f8f3;
+
+    /* Stati positivi */
+    --success: #2a9d8f;
+    --success-soft: #e6f6f4;
+
+    /* Stati severi */
+    --severe: #9e2a2b;
+    --severe-soft: #fdecec;
+
+    /* Font e raggi */
+    --font-head: "Space Grotesk", system-ui, -apple-system, sans-serif;
+    --font-body: "Manrope", system-ui, -apple-system, sans-serif;
+    --radius-xl2: 16px;
+
+    /* Ombre calibrate sul sottotono caldo/verde scuro */
+    --shadow-card-sm: 0 1px 2px rgba(24, 38, 31, 0.05);
+    --shadow-card: 0 4px 18px -6px rgba(24, 38, 31, 0.10);
+    --shadow-card-lg: 0 24px 60px -18px rgba(24, 38, 31, 0.22);
+}
+
+/* Sfondo generale e tipografia base */
+html,
+.login-pf {
+    background-color: var(--bg-page) !important;
+    background-image: none !important;
+    height: 100%;
+    color: var(--ink);
+}
+
+.login-pf body,
+body.kc-body {
+    background-color: var(--bg-page) !important;
+    background-image: none !important;
+    font-family: var(--font-body) !important;
+    color: var(--ink) !important;
+    min-height: 100vh;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.login-pf-page {
+    padding-top: 12px !important;
+}
+
+#kc-content,
+#kc-content-wrapper {
+margin-top: 0 !important;
+padding-top: 0 !important;
+}
+
+/* Larghezza colonna centrale uniforme */
+#kc-header-wrapper + #kc-content .col-md-10,
+.login-pf-page .col-md-10 {
+    width: 100% !important;
+    flex: 0 0 100% !important;
+    max-width: 100% !important;
+    left: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    float: none !important;
+}
+
+/* Nasconde il logo di default di Keycloak */
+#kc-logo,
+.kc-logo-text {
+    display: none !important;
+}
+
+/* Header del brand sopra la card */
+#kc-header {
+margin-bottom: 8px !important;
+padding-bottom: 0 !important;
+}
+
+#kc-header-wrapper {
+font-family: var(--font-head) !important;
+color: var(--ink) !important;
+font-weight: 700 !important;
+text-align: center;
+margin-top: 8px !important;
+margin-bottom: 8px !important;
+font-size: 2rem !important;
+line-height: 1.15 !important;
+min-height: 0 !important;
+height: auto !important;
+visibility: hidden;
+}
+
+#kc-header-wrapper::before {
+content: "OneHealth"; /* Sostituisci con il nome della tua app */
+display: block;
+color: var(--primary);
+letter-spacing: -0.025em;
+line-height: 1.15;
+visibility: visible;
+}
+
+/* Card centrale */
+.card-pf {
+    margin: 8px auto 48px auto !important;
+    padding: 36px 40px !important;
+    max-width: 450px !important;
+    width: 100%;
+    border: 1px solid var(--line) !important;
+    border-radius: var(--radius-xl2) !important;
+    box-shadow: var(--shadow-card-lg) !important;
+    background-color: var(--surface) !important;
+    color: var(--ink) !important;
+    overflow: hidden;
+}
+
+/* Titolo della pagina */
+#kc-page-title,
+.login-pf-page h1,
+.pf-c-login__main-header h1 {
+    font-family: var(--font-head) !important;
+    letter-spacing: -0.025em;
+    color: var(--ink) !important;
+    font-size: 1.75rem !important;
+    font-weight: 700 !important;
+    text-align: center;
+    margin-bottom: 1.5rem !important;
+}
+
+/* Label e sottotitoli */
+label,
+.control-label,
+.pf-c-form__label-text {
+    font-family: var(--font-body) !important;
+    color: var(--ink-2) !important;
+    font-weight: 600 !important;
+    font-size: 0.875rem !important;
+}
+
+.login-pf-page .subtitle,
+.instruction {
+    text-align: left !important;
+    display: block !important;
+    margin-bottom: 14px !important;
+    font-size: 0.875rem !important;
+    color: var(--ink-2) !important;
+}
+
+/* Campi input (Keycloak / Bootstrap & PatternFly) */
+.form-control,
+.pf-c-form-control {
+    height: 44px !important;
+    background-color: var(--bg-soft) !important;
+    color: var(--ink) !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 10px !important;
+    padding: 0.5rem 0.85rem !important;
+    font-family: var(--font-body) !important;
+    box-shadow: var(--shadow-card-sm) !important;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease !important;
+}
+
+.form-control::placeholder,
+.pf-c-form-control::placeholder {
+    color: var(--ink-3) !important;
+}
+
+.form-control:focus,
+.pf-c-form-control:focus,
+.pf-c-form-control:focus-within {
+    background-color: var(--surface) !important;
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 3px var(--accent-soft) !important;
+    outline: none !important;
+}
+
+.pf-c-input-group > input.form-control,
+.pf-c-input-group > input.pf-c-form-control {
+    border-radius: 10px 0 0 10px !important;
+}
+
+/* Pulsante "Mostra password" */
+button.pf-c-button.pf-m-control,
+.pf-c-input-group > .pf-c-button.pf-m-control,
+[data-password-toggle] {
+    height: 44px !important;
+    min-height: 44px !important;
+    width: 44px !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background-color: var(--bg-soft) !important;
+    background-image: none !important;
+    color: var(--ink-2) !important;
+    border: 1px solid var(--line) !important;
+    border-left: none !important;
+    border-radius: 0 10px 10px 0 !important;
+    box-shadow: none !important;
+    outline: none !important;
+    outline-width: 0 !important;
+    outline-color: transparent !important;
+    outline-offset: 0 !important;
+    text-decoration: none !important;
+    text-decoration-line: none !important;
+    text-decoration-color: transparent !important;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent !important;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease !important;
+}
+
+button.pf-c-button.pf-m-control:hover,
+button.pf-c-button.pf-m-control:focus,
+button.pf-c-button.pf-m-control:focus-visible,
+button.pf-c-button.pf-m-control:active,
+[data-password-toggle]:hover,
+[data-password-toggle]:focus,
+[data-password-toggle]:focus-visible,
+[data-password-toggle]:active {
+    outline: none !important;
+    outline-width: 0 !important;
+    outline-color: transparent !important;
+    outline-offset: 0 !important;
+    text-decoration: none !important;
+    text-decoration-line: none !important;
+    text-decoration-color: transparent !important;
+    -webkit-tap-highlight-color: transparent !important;
+}
+
+button.pf-c-button.pf-m-control:hover,
+button.pf-c-button.pf-m-control:focus,
+button.pf-c-button.pf-m-control:focus-visible,
+[data-password-toggle]:hover,
+[data-password-toggle]:focus,
+[data-password-toggle]:focus-visible {
+    background-color: var(--accent-soft) !important;
+    color: var(--primary) !important;
+    border-color: var(--accent) !important;
+    border-bottom-color: var(--accent) !important;
+    box-shadow: 0 0 0 2px var(--accent-soft) !important;
+}
+
+button.pf-c-button.pf-m-control::before,
+button.pf-c-button.pf-m-control::after,
+button.pf-c-button.pf-m-control *,
+[data-password-toggle]::before,
+[data-password-toggle]::after,
+[data-password-toggle] * {
+    outline: none !important;
+    text-decoration: none !important;
+    text-decoration-line: none !important;
+    border-bottom: none !important;
+    box-shadow: none !important;
+}
+
+/* Bottone primario */
+.btn-primary,
+.pf-c-button.pf-m-primary {
+    background-color: var(--primary) !important;
+    background-image: none !important;
+    border: 1px solid var(--primary) !important;
+    border-radius: 10px !important;
+    color: #fdfcf9 !important;
+    font-family: var(--font-body) !important;
+    font-weight: 600 !important;
+    padding: 10px 20px !important;
+    text-transform: none !important;
+    box-shadow: var(--shadow-card-sm) !important;
+    transition: background-color 0.2s ease, border-color 0.2s ease !important;
+}
+
+.btn-primary:hover,
+.btn-primary:focus,
+.pf-c-button.pf-m-primary:hover,
+.pf-c-button.pf-m-primary:focus {
+    background-color: var(--secondary) !important;
+    border-color: var(--secondary) !important;
+}
+
+/* Link */
+.login-pf-page a,
+.login-pf-page .login-pf-signup a,
+#kc-registration a,
+#kc-form-options a {
+color: var(--primary) !important;
+font-weight: 600;
+text-decoration: none !important;
+transition: color 0.15s ease;
+}
+
+.login-pf-page a:hover,
+.login-pf-page .login-pf-signup a:hover,
+#kc-registration a:hover,
+#kc-form-options a:hover {
+color: var(--secondary) !important;
+text-decoration: underline !important;
+}
+
+/* Messaggi di stato */
+.alert-error,
+.pf-c-alert.pf-m-danger {
+    background-color: var(--severe-soft) !important;
+    border: 1px solid var(--danger-soft) !important;
+    color: var(--severe) !important;
+    border-radius: 10px !important;
+}
+
+.alert-warning,
+.pf-c-alert.pf-m-warning {
+    background-color: #fdf8ec !important;
+    border: 1px solid var(--warning-soft) !important;
+    color: var(--ink) !important;
+    border-radius: 10px !important;
+}
+
+.alert-success,
+.pf-c-alert.pf-m-success {
+    background-color: var(--success-soft) !important;
+    border: 1px solid var(--success) !important;
+    color: var(--secondary) !important;
+    border-radius: 10px !important;
+}
+
+/* Footer discreto */
+body::after {
+    content: "Powered by Keycloak";
+    position: fixed;
+    bottom: 16px;
+    right: 22px;
+    font-family: var(--font-body);
+    font-size: 12px;
+    letter-spacing: 0.3px;
+    color: var(--ink-3);
+    font-weight: 500;
+    pointer-events: none;
+}
+
+@media (max-width: 576px) {
+    .card-pf {
+        padding: 24px 20px !important;
+        border-radius: 12px !important;
+    }
+
+    body::after {
+        position: static;
+        text-align: center;
+        padding: 12px 0 20px;
+    }
+}
+
+/* Allinea pulsante e contenitori interni agli angoli arrotondati del bottone password */
+button.pf-c-button.pf-m-control,
+.pf-c-input-group > .pf-c-button.pf-m-control,
+[data-password-toggle] {
+    border-radius: 0 10px 10px 0 !important;
+    border-right: 1px solid var(--accent) !important;
+    border-top: 1px solid var(--accent) !important;
+    border-bottom: 1px solid var(--accent) !important;
+    overflow: hidden !important;
+    background-clip: padding-box !important;
+}
+
+/* Rimuove eventuali bordi o sfondi quadrati su figli/wrapper interni all'occhio */
+button.pf-c-button.pf-m-control > *,
+[data-password-toggle] > *,
+button.pf-c-button.pf-m-control span,
+[data-password-toggle] span {
+    border: none !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+}

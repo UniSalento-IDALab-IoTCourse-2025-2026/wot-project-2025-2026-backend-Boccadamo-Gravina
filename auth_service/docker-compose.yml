@@ -47,11 +47,17 @@ services:
       # per scaricare le chiavi JWKS, senza cambiare l'issuer nei token.
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_HEALTH_ENABLED: "true"
+
+      # Per la corretta visualizzazione del tema personalizzato
+      KC_CACHE_THEMES: false
+      KC_CACHE_TEMPLATES: false
+      KC_CACHE_USERS_RESOURCES: false
     ports:
       # Solo su localhost: non raggiungibile da altre macchine.
       - "127.0.0.1:8080:8080"   # host_port:container_port
     volumes:
       - ./keycloak/import:/opt/keycloak/data/import:ro
+      - ./keycloak/themes:/opt/keycloak/themes
     networks:
       - default     # per parlare con keycloak-db
       - iot-network    # per essere raggiunto dagli altri servizi
