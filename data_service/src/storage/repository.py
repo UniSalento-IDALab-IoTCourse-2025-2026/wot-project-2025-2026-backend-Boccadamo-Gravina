@@ -214,6 +214,54 @@ class DataRepository:
                     for qid, score in submission.answers.items()
                 ])
 
+    def get_measurements_history(self, hours: int) -> list[dict]:
+        with _get_connection() as conn:
+            with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+
+                # time_bucket è una funzione di TimescaleDB che raggruppa le righe in bucket temporali.
+                # In questo caso creiamo bucket da 1 ora e calcoliamo la media di ogni inquinante per bucket.
+                # Il filtro NOW() - INTERVAL esclude i dati più vecchi del range richiesto.
+                # Ricordiamo che qui non specifichiamo un range di date, piuttosto un numero che ci dice
+                # di quante ore tornare indietro a partire da adesso con il raggruppamento per singola ora.
+                cur.execute("""
+                    SELECT
+                        time_bucket('1 hour', time)      AS bucket,
+                        ROUND(AVG(no2)::numeric,  2)     AS no2,
+                        ROUND(AVG(pm25)::numeric, 2)     AS pm25,
+                        ROUND(AVG(o3)::numeric,   2)     AS o3,
+                        ROUND(AVG(pah)::numeric,  2)     AS pah,
+                        ROUND(AVG(temperature)::numeric, 2) AS temperature,
+                        ROUND(AVG(humidity)::numeric,    2) AS humidity
+                    FROM measurements
+                    WHERE time >= NOW() - INTERVAL '1 hour' * %s
+                    GROUP BY bucket
+                    ORDER BY bucket ASC
+                """, (hours,))
+                return [dict(row) for row in cur.fetchall()]
+
+    def get_questionnaire_history(self, date_from: datetime.date, date_to: datetime.date) -> list[dict]:
+        with _get_connection() as conn:
+            with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+
+                # Per ogni giorno del range calcoliamo la media globale (symptom_burden)
+                # e la media per ciascuna delle 5 domande usando il FILTER.
+                cur.execute("""
+                    SELECT
+                        day,
+                        ROUND(AVG(score)::numeric, 2)                                        AS symptom_burden,
+                        ROUND(AVG(score) FILTER (WHERE question_id = 'dry_cough')::numeric, 2)  AS dry_cough,
+                        ROUND(AVG(score) FILTER (WHERE question_id = 'wet_cough')::numeric, 2)  AS wet_cough,
+                        ROUND(AVG(score) FILTER (WHERE question_id = 'wheezing')::numeric,  2)  AS wheezing,
+                        ROUND(AVG(score) FILTER (WHERE question_id = 'fatigue')::numeric,   2)  AS fatigue,
+                        ROUND(AVG(score) FILTER (WHERE question_id = 'dyspnea')::numeric,   2)  AS dyspnea,
+                        COUNT(DISTINCT user_hash)                                            AS submissions
+                    FROM questionnaire_answers
+                    WHERE day BETWEEN %s AND %s
+                    GROUP BY day
+                    ORDER BY day ASC
+                """, (date_from, date_to))
+                return [dict(row) for row in cur.fetchall()]
+
     def get_questionnaire_stats(self, date_from: datetime.date, date_to: datetime.date) -> dict:
         with _get_connection() as conn:
             with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:

@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from api.data_router import router as data_router
 from api.questionnaire_router import router as questionnaire_router
+from api.history_router import router as history_router
 from mqtt.client import MqttClientManager
 from mqtt.listener import MqttDataListener
 from storage.repository import DataRepository
@@ -69,6 +70,7 @@ app.add_middleware(
 
 app.include_router(data_router)
 app.include_router(questionnaire_router)
+app.include_router(history_router)
 
 # Include l'endpoint /health
 @app.get("/health", tags=["System"])

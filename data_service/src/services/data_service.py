@@ -88,6 +88,18 @@ class DataService:
         self._repository.save_questionnaire(submission)
         logger.info(f"Questionario salvato (user_hash={user_hash[:8]}…)")
 
+    # Validazione dei parametri prima di chiamare il repository per ottenere i dati storici
+    def get_measurements_history(self, hours: int) -> list[dict]:
+        allowed = {24, 168, 336, 720}
+        if hours not in allowed:
+            raise ValueError(f"Valore hours non valido: {hours}. Valori ammessi: {allowed}")
+        return self._repository.get_measurements_history(hours=hours)
+
+    def get_questionnaire_history(self, date_from: datetime.date, date_to: datetime.date) -> list[dict]:
+        if date_from > date_to:
+            raise ValueError("date_from non può essere successiva a date_to.")
+        return self._repository.get_questionnaire_history(date_from=date_from, date_to=date_to)
+
     def get_questionnaire_stats(self, date_from: datetime.date, date_to: datetime.date) -> dict:
         if date_from > date_to:
             raise ValueError("date_from non può essere successiva a date_to.")
