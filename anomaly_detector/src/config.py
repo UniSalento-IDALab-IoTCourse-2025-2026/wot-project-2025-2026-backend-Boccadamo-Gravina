@@ -7,6 +7,8 @@ MQTT_PASSWORD = os.getenv("MQTT_PASSWORD", None)
 MQTT_CLIENT_ID = os.getenv("MQTT_CLIENT_ID", None)
 TOPIC_INPUT = os.getenv("MQTT_TOPIC_INPUT", "telemetry/+/air_quality")
 TOPIC_ANOMALY = os.getenv("MQTT_TOPIC_ANOMALY", "telemetry/anomalies")
+TOPIC_HEALTH_AGGREGATE = os.getenv("MQTT_TOPIC_HEALTH_AGGREGATE", "telemetry/health_aggregate")
+TOPIC_HEALTH_ANOMALY = os.getenv("MQTT_TOPIC_HEALTH_ANOMALY", "telemetry/health_anomaly")
 
 # Parametri EWMA / Anomaly Detection
 ALPHA = float(os.getenv("EWMA_ALPHA", 0.1))            # Fattore di smorzamento (0 < alpha <= 1)

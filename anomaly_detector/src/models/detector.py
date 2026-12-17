@@ -26,8 +26,10 @@ class OnlineAnomalyDetector:
             del self.stats[k]
         return len(keys_to_remove)
 
-    def process_reading(self, device_id: str, pollutant: str, value: float) -> dict:
-        key = f"{device_id}:{pollutant}"
+    # Per le smartbox, topic è il device_id e entry è il pollutant
+    # Per i dati sanitari, topic è "health" e entry è il sintomo
+    def process_reading(self, topic: str, entry: str, value: float) -> dict:
+        key = f"{topic}:{entry}"
         if key not in self.stats:
             self.stats[key] = EWMAOnlineStats(alpha=self.alpha)
 
