@@ -1,11 +1,11 @@
 import hashlib
 import datetime
 import logging
-import psycopg2
 from domain.measurement import Measurement
 from domain.sensor_location import SensorLocation
 from domain.questionnaire import QuestionnaireSubmission, QUESTIONS, QUESTION_IDS
 from storage.repository import DataRepository
+from mqtt.publisher import MqttHealthAggregatePublisher
 
 logger = logging.getLogger(__name__)
 
@@ -14,8 +14,13 @@ logger = logging.getLogger(__name__)
 # Così DataService si limita a usare i metodi di quel repository indipendentemente
 # dal codice di implementazione del repository stesso, che può cambiare senza che DataService ne risenta.
 class DataService:
-    def __init__(self, repository: DataRepository):
+    def __init__(
+        self,
+        repository: DataRepository,
+        publisher: MqttHealthAggregatePublisher | None = None,
+    ):
         self._repository = repository
+        self._publisher = publisher
 
     def handle_telemetry(self, payload: dict) -> None:
         device_id = payload.get("device_id", "unknown_device")
@@ -104,3 +109,30 @@ class DataService:
         if date_from > date_to:
             raise ValueError("date_from non può essere successiva a date_to.")
         return self._repository.get_questionnaire_stats(date_from=date_from, date_to=date_to)
+
+    # Manda in modalità aggregata i dati sanitari DEL GIORNO PRECEDENTE 
+    def publish_daily_health_aggregate(self, target_day: datetime.date | None = None) -> dict | None:
+        day = target_day or (datetime.date.today() - datetime.timedelta(days=1))
+        stats = self._repository.get_questionnaire_stats(date_from=day, date_to=day)
+        if stats["total_submissions"] == 0:
+            logger.info(f"Nessun questionario per {day}: salto pubblicazione aggregazione sanitaria.")
+            return None
+
+        metrics = {
+            row["question_id"]: float(row["avg_score"])
+            for row in stats["questions"]
+            if row["avg_score"] is not None
+        }
+
+        payload = {
+            "day": str(day),
+            "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            "total_submissions": stats["total_submissions"],
+            "symptom_burden": float(stats["symptom_burden"]) if stats["symptom_burden"] is not None else None,
+            "metrics": metrics,
+        }
+
+        if self._publisher is not None:
+            self._publisher.publish_health_aggregate(payload)
+
+        return payload

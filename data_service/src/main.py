@@ -8,13 +8,17 @@ from api.questionnaire_router import router as questionnaire_router
 from api.history_router import router as history_router
 from mqtt.client import MqttClientManager
 from mqtt.listener import MqttDataListener
+from mqtt.publisher import MqttHealthAggregatePublisher
 from storage.repository import DataRepository
 from services.data_service import DataService
+import config
 
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
 )
+
+logger = logging.getLogger(__name__)
 
 # Funzione in cui il codice prima di yield viene eseguito all'avvio del servizio/applicazione,
 # ovvero prima che FastAPI cominci ad accettare richieste;
@@ -26,12 +30,14 @@ async def lifespan(app: FastAPI):
     repository = DataRepository()
     repository.initialize()
 
-    service = DataService(repository=repository)
+    mqtt_manager = MqttClientManager()
+    publisher = MqttHealthAggregatePublisher(mqtt_manager.client)
+
+    service = DataService(repository=repository, publisher=publisher)
 
     app.state.repository = repository
     app.state.service = service
 
-    mqtt_manager = MqttClientManager()
     MqttDataListener(client=mqtt_manager.client, service=service)
 
     def _connect_and_start():
@@ -44,14 +50,29 @@ async def lifespan(app: FastAPI):
     connect_thread = threading.Thread(target=_connect_and_start, daemon=True)
     connect_thread.start()
 
+    def _health_aggregate_scheduler():
+        interval = config.HEALTH_AGGREGATE_INTERVAL_SECONDS
+        logger.info(
+            f"Scheduler aggregazione sanitaria avviato (intervallo={interval}s, topic={config.MQTT_TOPIC_HEALTH_AGGREGATE})"
+        )
+        while not shutdown_event.wait(timeout=interval):
+            try:
+                service.publish_daily_health_aggregate()
+            except Exception as e:
+                logger.error(f"Errore nello scheduler aggregazione sanitaria: {e}")
+
+    scheduler_thread = threading.Thread(target=_health_aggregate_scheduler, daemon=True)
+    scheduler_thread.start()
+
     yield
 
     # In ordine:
     # - diciamo al thread di fermarsi;
-    # - aspettiamo al max 5 sec che termini gracefully;
+    # - aspettiamo al max 5 sec che terminino gracefully connect e scheduler;
     # - disconnettiamo il client MQTT.
     shutdown_event.set()
     connect_thread.join(timeout=5)
+    scheduler_thread.join(timeout=5)
     mqtt_manager.stop()
 
 # Crea l'app FastAPI, gestisce CORS e registra il router
