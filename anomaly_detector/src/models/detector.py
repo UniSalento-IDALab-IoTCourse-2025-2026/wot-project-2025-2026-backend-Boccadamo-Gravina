@@ -6,7 +6,7 @@ class OnlineAnomalyDetector:
         self.warmup_samples = warmup_samples
         self.z_threshold = z_threshold
         
-        # Mappa: "device_id:pollutant" -> EWMAOnlineStats
+        # Mappa: "device_id:pollutant" / "'health':sintomo" -> EWMAOnlineStats
         self.stats: dict[str, EWMAOnlineStats] = {}
         if initial_state:
             self.load_state(initial_state)
