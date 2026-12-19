@@ -6,6 +6,7 @@ from domain.sensor_location import SensorLocation
 from domain.questionnaire import QuestionnaireSubmission, QUESTIONS, QUESTION_IDS
 from storage.repository import DataRepository
 from mqtt.publisher import MqttHealthAggregatePublisher
+import config
 
 logger = logging.getLogger(__name__)
 
@@ -112,7 +113,11 @@ class DataService:
 
     # Manda in modalità aggregata i dati sanitari DEL GIORNO PRECEDENTE 
     def publish_daily_health_aggregate(self, target_day: datetime.date | None = None) -> dict | None:
-        day = target_day or (datetime.date.today() - datetime.timedelta(days=1))
+        if target_day is None:
+            offset_days = 0 if config.AGGREGATE_TODAY_HEALTH_DATA else 1
+            day = datetime.date.today() - datetime.timedelta(days=offset_days)
+        else:
+            day = target_day
         stats = self._repository.get_questionnaire_stats(date_from=day, date_to=day)
         if stats["total_submissions"] == 0:
             logger.info(f"Nessun questionario per {day}: salto pubblicazione aggregazione sanitaria.")
