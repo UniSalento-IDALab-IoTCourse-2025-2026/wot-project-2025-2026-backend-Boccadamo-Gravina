@@ -7,7 +7,7 @@ from domain.notification import (
     SEVERITY_MEDIUM,
 )
 from storage.repository import NotificationRepository
-from mailer.mailer import Mailer
+from notifier.mailer import Mailer
 
 logger = logging.getLogger(__name__)
 
