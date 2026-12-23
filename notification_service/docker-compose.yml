@@ -1,0 +1,55 @@
+services:
+  notification-db:
+    image: postgres:16-alpine
+    container_name: notification-db
+    environment:
+      - POSTGRES_USER=${NOTIFICATION_DB_USER}
+      - POSTGRES_PASSWORD=${NOTIFICATION_DB_PASSWORD}
+      - POSTGRES_DB=${NOTIFICATION_DB_NAME}
+    volumes:
+      - notification_db_data:/var/lib/postgresql/data
+    networks:
+      - iot-network
+
+  notification-service:
+    build: .
+    container_name: notification-service
+    ports:
+      - "${NOTIFICATION_SERVICE_PORT:-8006}:8000"
+    environment:
+      - MQTT_BROKER=${MQTT_BROKER}
+      - MQTT_PORT=${MQTT_PORT}
+      - MQTT_USERNAME=${MQTT_BACKEND_SERVICE_USER}
+      - MQTT_PASSWORD=${MQTT_BACKEND_SERVICE_PASS}
+      - MQTT_CLIENT_ID=notification-service
+      - MQTT_TOPIC_ANOMALY=${MQTT_TOPIC_ANOMALY}
+      - MQTT_TOPIC_HEALTH_ANOMALY=${MQTT_TOPIC_HEALTH_ANOMALY}
+      - DB_HOST=notification-db
+      - DB_PORT=5432
+      - DB_USER=${NOTIFICATION_DB_USER}
+      - DB_PASSWORD=${NOTIFICATION_DB_PASSWORD}
+      - DB_NAME=${NOTIFICATION_DB_NAME}
+      - OIDC_JWKS_URL=${OIDC_JWKS_URL}
+      - OIDC_ISSUER=${OIDC_ISSUER}
+      - OIDC_AUDIENCE=${NOTIFICATION_SERVICE_AUDIENCE}
+      - KEYCLOAK_BASE_URL=${KEYCLOAK_BASE_URL}
+      - KEYCLOAK_REALM=${KEYCLOAK_REALM}
+      - KEYCLOAK_ADMIN_CLIENT_ID=${KEYCLOAK_ADMIN_CLIENT_ID}
+      - KEYCLOAK_ADMIN_CLIENT_SECRET=${KEYCLOAK_ADMIN_CLIENT_SECRET}
+      - SMTP_HOST=${SMTP_HOST}
+      - SMTP_PORT=${SMTP_PORT}
+      - SMTP_USER=${SMTP_USER}
+      - SMTP_PASSWORD=${SMTP_PASSWORD}
+      - SMTP_FROM=${SMTP_FROM}
+    depends_on:
+      - notification-db
+    networks:
+      - iot-network
+    restart: on-failure
+
+networks:
+  iot-network:
+    external: true
+
+volumes:
+  notification_db_data:
