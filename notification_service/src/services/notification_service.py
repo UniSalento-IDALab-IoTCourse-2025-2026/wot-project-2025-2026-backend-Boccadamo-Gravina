@@ -11,7 +11,6 @@ from email.mailer import Mailer
 
 logger = logging.getLogger(__name__)
 
-
 class NotificationService:
     def __init__(self, repository: NotificationRepository, mailer: Mailer):
         self._repository = repository
