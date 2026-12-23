@@ -8,7 +8,7 @@ from mqtt.client import MqttClientManager
 from mqtt.listener import MqttAnomalyListener
 from storage.repository import NotificationRepository
 from services.notification_service import NotificationService
-from email.mailer import Mailer
+from mailer.mailer import Mailer
 
 logging.basicConfig(
     level=logging.INFO,
