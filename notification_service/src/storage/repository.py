@@ -6,7 +6,6 @@ from domain.notification import Notification
 
 logger = logging.getLogger(__name__)
 
-
 def _get_connection():
     return psycopg2.connect(
         host=config.DB_HOST,
@@ -16,9 +15,7 @@ def _get_connection():
         dbname=config.DB_NAME,
     )
 
-
 class NotificationRepository:
-
     def initialize(self) -> None:
         with _get_connection() as conn:
             with conn.cursor() as cur:
@@ -96,7 +93,6 @@ class NotificationRepository:
             with conn.cursor() as cur:
                 cur.execute("SELECT COUNT(*) FROM notifications WHERE read = FALSE")
                 return cur.fetchone()[0]
-
 
 def _row_to_notification(row: dict) -> Notification:
     return Notification(
