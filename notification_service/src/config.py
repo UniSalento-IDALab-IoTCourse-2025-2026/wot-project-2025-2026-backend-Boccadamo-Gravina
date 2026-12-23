@@ -30,10 +30,11 @@ OIDC_JWKS_URL = _required_env("OIDC_JWKS_URL")
 OIDC_ISSUER = _required_env("OIDC_ISSUER").rstrip("/")
 OIDC_AUDIENCE = _required_env("OIDC_AUDIENCE")
 
-KEYCLOAK_BASE_URL = _required_env("KEYCLOAK_BASE_URL").rstrip("/")
-KEYCLOAK_REALM = _required_env("KEYCLOAK_REALM")
-KEYCLOAK_ADMIN_CLIENT_ID = _required_env("KEYCLOAK_ADMIN_CLIENT_ID")
-KEYCLOAK_ADMIN_CLIENT_SECRET = _optional_env("KEYCLOAK_ADMIN_CLIENT_SECRET")
+ADMIN_EMAILS: list[str] = [
+    e.strip()
+    for e in _optional_env("ADMIN_EMAILS").split(",")
+    if e.strip()
+]
 
 SMTP_HOST = _required_env("SMTP_HOST")
 SMTP_PORT = int(_required_env("SMTP_PORT"))
