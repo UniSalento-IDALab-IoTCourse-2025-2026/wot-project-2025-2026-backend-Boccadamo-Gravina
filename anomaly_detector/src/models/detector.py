@@ -77,17 +77,30 @@ class OnlineAnomalyDetector:
                 "phase": "WARMUP",
                 "samples_seen": 0,
                 "warmup_target": self.warmup_samples,
+                "active_metrics": [],
+                "warmup_metrics": [],
                 "metrics": {},
             }
 
-        min_samples = min(m["samples_seen"] for m in metrics.values())
-        phase = "WARMUP" if min_samples < self.warmup_samples else "ACTIVE"
+        # Ogni metrica ha il proprio contatore: la fase del dispositivo li riassume.
+        # WARMUP = nessuna metrica attiva, ACTIVE = tutte attive,
+        # PARTIAL = alcune già rilevano anomalie, altre (es. sensore guasto o appena tornato) no.
+        active_metrics = sorted(k for k, m in metrics.items() if not m["is_warmup"])
+        warmup_metrics = sorted(k for k, m in metrics.items() if m["is_warmup"])
+        if not active_metrics:
+            phase = "WARMUP"
+        elif not warmup_metrics:
+            phase = "ACTIVE"
+        else:
+            phase = "PARTIAL"
 
         return {
             "device_id": device_id,
             "phase": phase,
-            "samples_seen": min_samples,
+            "samples_seen": min(m["samples_seen"] for m in metrics.values()),
             "warmup_target": self.warmup_samples,
+            "active_metrics": active_metrics,
+            "warmup_metrics": warmup_metrics,
             "metrics": metrics,
         }
 

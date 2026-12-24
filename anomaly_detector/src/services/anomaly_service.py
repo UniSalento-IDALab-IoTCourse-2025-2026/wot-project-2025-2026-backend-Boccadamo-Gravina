@@ -1,10 +1,22 @@
 import logging
+import math
 import threading
 from models.detector import OnlineAnomalyDetector
 from storage.state_manager import JSONStateManager
 from mqtt.publisher import MqttAnomalyPublisher
 
 logger = logging.getLogger(__name__)
+
+
+def _to_finite_float(value) -> float | None:
+    """Valore numerico finito, oppure None (null, stringhe, bool, NaN/inf)."""
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        result = float(value)
+    except (TypeError, ValueError):
+        return None
+    return result if math.isfinite(result) else None
 
 
 class AnomalyDetectionService:
@@ -20,15 +32,31 @@ class AnomalyDetectionService:
         self._lock = threading.Lock()
 
     def evaluate_device_telemetry(self, device_id: str, timestamp: str, sensors: dict[str, float]) -> None:
-        if not sensors:
+        if not isinstance(sensors, dict) or not sensors:
+            return
+
+        # Un sensore guasto (null o valore non numerico) non deve bloccare gli altri:
+        # viene saltato e il suo contatore EWMA resta fermo.
+        valid_readings: dict[str, float] = {}
+        skipped: list[str] = []
+        for name, raw in sensors.items():
+            value = _to_finite_float(raw)
+            if value is None:
+                skipped.append(name)
+            else:
+                valid_readings[name] = value
+
+        if skipped:
+            logger.info(f"[{device_id}] Valori assenti o non numerici ignorati: {skipped}")
+        if not valid_readings:
             return
 
         anomalies_detected = {}
         analysis_summary = {}
 
         with self._lock:
-            for pollutant, val in sensors.items():
-                res = self._detector.process_reading(device_id, pollutant, float(val))
+            for pollutant, val in valid_readings.items():
+                res = self._detector.process_reading(device_id, pollutant, val)
                 analysis_summary[pollutant] = res
                 if res["is_anomaly"]:
                     anomalies_detected[pollutant] = res
@@ -68,11 +96,13 @@ class AnomalyDetectionService:
         symptom_burden: float | None = None,
     ) -> None:
         values_to_check: dict[str, float] = {}
-        if symptom_burden is not None:
-            values_to_check["symptom_burden"] = float(symptom_burden)
-        for metric_name, val in (metrics or {}).items():
-            if val is not None:
-                values_to_check[metric_name] = float(val)
+        burden = _to_finite_float(symptom_burden)
+        if burden is not None:
+            values_to_check["symptom_burden"] = burden
+        for metric_name, val in (metrics if isinstance(metrics, dict) else {}).items():
+            value = _to_finite_float(val)
+            if value is not None:
+                values_to_check[metric_name] = value
 
         if not values_to_check:
             return
