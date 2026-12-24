@@ -8,6 +8,7 @@ from dto.sensor_dto import (
     SensorLocationUpdateDTO,
     SensorLocationResponseDTO,
     SensorLabelsResponseDTO,
+    SensorEnabledUpdateDTO,
 )
 
 router = APIRouter(prefix="/sensors", tags=["Sensors Status"])
@@ -45,6 +46,22 @@ def get_sensor_status(
     service: SensorService = Depends(get_sensor_service),
 ):
     result = service.get_sensor_by_id(device_id)
+    if not result:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Sensore '{device_id}' non trovato",
+        )
+    return result
+
+
+@router.put("/{device_id}/enabled", response_model=SensorStatusDTO)
+def set_sensor_enabled(
+    device_id: str,
+    body: SensorEnabledUpdateDTO,
+    admin: CurrentUser = Depends(require_admin),
+    service: SensorService = Depends(get_sensor_service),
+):
+    result = service.set_enabled(device_id=device_id, enabled=body.enabled, reason=body.reason)
     if not result:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

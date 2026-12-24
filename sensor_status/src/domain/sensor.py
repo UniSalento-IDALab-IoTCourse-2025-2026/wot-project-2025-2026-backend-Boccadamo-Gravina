@@ -18,3 +18,8 @@ class SensorStatus:
     lon: float | None = None
     location_updated_at: str | None = None
     label: str | None = None
+    # Disattivazione decisa dall'admin (indipendente da up/down). Lo stesso device_id
+    # resta lo stesso dispositivo: si può riabilitare senza ambiguità nello storico.
+    enabled: bool = True
+    disabled_at: str | None = None
+    disabled_reason: str | None = None

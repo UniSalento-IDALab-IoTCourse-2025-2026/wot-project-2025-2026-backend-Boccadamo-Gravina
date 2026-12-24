@@ -42,6 +42,12 @@ class SensorService:
         with self._lock:
             previous = self._repo.find_by_id(device_id)
             preserved_label = previous.label if previous else None
+            # La disattivazione è una scelta dell'admin: un heartbeat o un LWT non la cambia
+            preserved_enabled = {
+                "enabled": previous.enabled if previous else True,
+                "disabled_at": previous.disabled_at if previous else None,
+                "disabled_reason": previous.disabled_reason if previous else None,
+            }
 
             if normalized_state == "up":
                 sensor = SensorStatus(
@@ -57,6 +63,7 @@ class SensorService:
                     lat=previous.lat if previous else None,
                     lon=previous.lon if previous else None,
                     location_updated_at=previous.location_updated_at if previous else None,
+                    **preserved_enabled,
                 )
             else:
                 sensor = SensorStatus(
@@ -72,6 +79,7 @@ class SensorService:
                     lat=previous.lat if previous else None,
                     lon=previous.lon if previous else None,
                     location_updated_at=previous.location_updated_at if previous else None,
+                    **preserved_enabled,
                 )
 
             self._repo.save(sensor)
@@ -124,6 +132,34 @@ class SensorService:
             mqtt_topic=topic,
         )
 
+    def set_enabled(self, device_id: str, enabled: bool, reason: str | None = None) -> SensorStatusDTO | None:
+        """Disabilita o riabilita un dispositivo già noto. None se il device_id non esiste."""
+        now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+        with self._lock:
+            sensor = self._repo.find_by_id(device_id)
+            if sensor is None:
+                return None
+
+            if enabled:
+                sensor.enabled = True
+                sensor.disabled_at = None
+                sensor.disabled_reason = None
+            else:
+                # Se è già disabilitato conserva la data originale e aggiorna solo il motivo
+                if sensor.enabled or not sensor.disabled_at:
+                    sensor.disabled_at = now_iso
+                sensor.enabled = False
+                sensor.disabled_reason = reason
+            sensor.updated_at = now_iso
+            self._repo.save(sensor)
+
+        logger.info(
+            f"[{device_id}] {'Riabilitato' if enabled else 'Disabilitato'}"
+            + (f" (motivo: {reason})" if not enabled and reason else "")
+        )
+        return self._to_dto(sensor)
+
     def get_labels(self) -> SensorLabelsResponseDTO:
         with self._lock:
             sensors = self._repo.find_all()
@@ -133,7 +169,8 @@ class SensorService:
             if s.label and s.label.strip():
                 labels[s.device_id] = s.label.strip()
 
-        return SensorLabelsResponseDTO(labels=labels)
+        disabled = sorted(s.device_id for s in sensors if not s.enabled)
+        return SensorLabelsResponseDTO(labels=labels, disabled=disabled)
 
     def get_overview(self) -> SensorsOverviewDTO:
         with self._lock:
@@ -146,6 +183,7 @@ class SensorService:
                 total=len(sensors),
                 up=up_count,
                 down=down_count,
+                disabled=sum(1 for s in sensors if not s.enabled),
             ),
             sensors=[self._to_dto(s) for s in sensors],
         )
@@ -172,4 +210,7 @@ class SensorService:
             lat=sensor.lat,
             lon=sensor.lon,
             location_updated_at=sensor.location_updated_at,
+            enabled=sensor.enabled,
+            disabled_at=sensor.disabled_at,
+            disabled_reason=sensor.disabled_reason,
         )
