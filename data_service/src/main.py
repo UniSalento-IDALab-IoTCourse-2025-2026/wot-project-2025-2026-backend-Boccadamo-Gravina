@@ -52,9 +52,13 @@ async def lifespan(app: FastAPI):
 
     def _health_aggregate_scheduler():
         interval = config.HEALTH_AGGREGATE_INTERVAL_SECONDS
+        mode = "DEBUG (invio a ogni intervallo)" if config.HEALTH_AGGREGATE_DEBUG else "giornaliera (un invio per giorno)"
         logger.info(
-            f"Scheduler aggregazione sanitaria avviato (intervallo={interval}s, topic={config.MQTT_TOPIC_HEALTH_AGGREGATE})"
+            f"Scheduler aggregazione sanitaria avviato (modalità {mode}, intervallo={interval}s, "
+            f"topic={config.MQTT_TOPIC_HEALTH_AGGREGATE})"
         )
+        if not config.HEALTH_AGGREGATE_DEBUG and config.AGGREGATE_TODAY_HEALTH_DATA:
+            logger.warning("AGGREGATE_TODAY_HEALTH_DATA ignorato: in modalità giornaliera si invia solo il giorno precedente.")
         while not shutdown_event.wait(timeout=interval):
             try:
                 service.publish_daily_health_aggregate()

@@ -27,5 +27,12 @@ OIDC_JWKS_URL = _required_env("OIDC_JWKS_URL")
 OIDC_ISSUER = _required_env("OIDC_ISSUER").rstrip("/")
 OIDC_AUDIENCE = _required_env("OIDC_AUDIENCE")
 
+# Aggregato sanitario giornaliero:
+# - HEALTH_AGGREGATE_DEBUG=0 (normale): ogni HEALTH_AGGREGATE_INTERVAL_SECONDS si controlla se il giorno
+#   precedente è già stato inviato e, se no, lo si invia una volta sola (registrato nel DB, vale anche dopo un riavvio).
+#   L'intervallo è solo la frequenza del controllo: conviene breve (es. 600 s) così l'invio arriva poco dopo mezzanotte.
+# - HEALTH_AGGREGATE_DEBUG=1: invia a ogni intervallo senza controlli; con AGGREGATE_TODAY_HEALTH_DATA=1
+#   invia il giorno in corso invece del precedente. Comodo per i test, ma l'EWMA sanitaria riceve lo stesso giorno più volte.
 HEALTH_AGGREGATE_INTERVAL_SECONDS = int(_required_env("HEALTH_AGGREGATE_INTERVAL_SECONDS"))
+HEALTH_AGGREGATE_DEBUG = int(_required_env("HEALTH_AGGREGATE_DEBUG"))
 AGGREGATE_TODAY_HEALTH_DATA = int(_required_env("AGGREGATE_TODAY_HEALTH_DATA"))

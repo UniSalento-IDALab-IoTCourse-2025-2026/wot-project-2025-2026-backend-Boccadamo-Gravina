@@ -111,16 +111,25 @@ class DataService:
             raise ValueError("date_from non può essere successiva a date_to.")
         return self._repository.get_questionnaire_stats(date_from=date_from, date_to=date_to)
 
-    # Manda in modalità aggregata i dati sanitari DEL GIORNO PRECEDENTE 
+    # Manda in modalità aggregata i dati sanitari DEL GIORNO PRECEDENTE.
+    # In modalità normale ogni giorno viene inviato una sola volta (registro nel DB);
+    # in debug a ogni chiamata, eventualmente anche il giorno in corso.
     def publish_daily_health_aggregate(self, target_day: datetime.date | None = None) -> dict | None:
+        debug = bool(config.HEALTH_AGGREGATE_DEBUG)
         if target_day is None:
-            offset_days = 0 if config.AGGREGATE_TODAY_HEALTH_DATA else 1
+            offset_days = 0 if (debug and config.AGGREGATE_TODAY_HEALTH_DATA) else 1
             day = datetime.date.today() - datetime.timedelta(days=offset_days)
         else:
             day = target_day
+
+        if not debug and self._repository.is_health_aggregate_published(day):
+            return None  # già inviato: niente da fare fino al giorno dopo
+
         stats = self._repository.get_questionnaire_stats(date_from=day, date_to=day)
         if stats["total_submissions"] == 0:
             logger.info(f"Nessun questionario per {day}: salto pubblicazione aggregazione sanitaria.")
+            if not debug:
+                self._repository.mark_health_aggregate_published(day)  # giorno chiuso, non serve ricontrollarlo
             return None
 
         metrics = {
@@ -138,6 +147,9 @@ class DataService:
         }
 
         if self._publisher is not None:
+            # Se il publish fallisce lancia un'eccezione: il giorno non viene segnato e si riprova al giro dopo
             self._publisher.publish_health_aggregate(payload)
+            if not debug:
+                self._repository.mark_health_aggregate_published(day)
 
         return payload

@@ -86,7 +86,30 @@ class DataRepository:
                         if_not_exists => TRUE
                     )
                 """)
+
+                # Giorni il cui aggregato sanitario è già stato inviato (modalità giornaliera):
+                # evita di mandare due volte lo stesso giorno, anche dopo un riavvio del servizio
+                cur.execute("""
+                    CREATE TABLE IF NOT EXISTS health_aggregate_publications (
+                        day          DATE PRIMARY KEY,
+                        published_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                    )
+                """)
         logger.info("Tabelle inizializzate correttamente.")
+
+    def is_health_aggregate_published(self, day: datetime.date) -> bool:
+        with _get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT 1 FROM health_aggregate_publications WHERE day = %s", (day,))
+                return cur.fetchone() is not None
+
+    def mark_health_aggregate_published(self, day: datetime.date) -> None:
+        with _get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("""
+                    INSERT INTO health_aggregate_publications (day) VALUES (%s)
+                    ON CONFLICT (day) DO NOTHING
+                """, (day,))
 
     # upsert è un pattern in cui, se il record esiste già, lo aggiorna con lat e long
     # nuove piuttosto che dare errore, altrimenti lo inserisce
