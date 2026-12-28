@@ -1,7 +1,7 @@
 import logging
-from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import BaseModel
 import datetime
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from pydantic import BaseModel
 from security.auth import require_admin, CurrentUser
 from services.notification_service import NotificationService
 
@@ -21,7 +21,7 @@ class NotificationOut(BaseModel):
 class UnreadCountOut(BaseModel):
     unread_count: int
 
-def get_service(request) -> NotificationService:
+def get_service(request: Request) -> NotificationService:
     return request.app.state.service
 
 @router.get("", response_model=list[NotificationOut])
